@@ -114,7 +114,7 @@ const DEF_MQ = 'ASANTE KWA KUFANYA BIASHARA NASI KARIBU TENA LUKUBASHOP';
 const ST = ['Pending','Confirmed','Processing','Ready for Collection','Out for Delivery','Delivered','Cancelled'];
 const SW = {Pending:'Inasubiri','Confirmed':'Imethibitishwa',Processing:'Inaandaliwa','Ready for Collection':'Tayari kuchukuliwa','Out for Delivery':'Iko njiani (Delivery)',Delivered:'Imekamilika',Cancelled:'Imeghairiwa'};
 
-let CST = {}, BIZ = {}, editId = null, dip = null, db, auth, me = null, P = {}, cart = {}, myO = [], allO = [], view = 'shop', tab = 'orders', q = '', cat = '', ofilter = '', mode = 'login', regData = null, unsub = [], firstO = true;
+let CATS = [], CST = {}, BIZ = {}, editId = null, dip = null, db, auth, me = null, P = {}, cart = {}, myO = [], allO = [], view = 'shop', tab = 'orders', q = '', cat = '', ofilter = '', mode = 'login', regData = null, unsub = [], firstO = true;
 try { cart = JSON.parse(localStorage.getItem('lk_cart') || '{}'); } catch (e) {}
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; render(); });
@@ -150,6 +150,7 @@ if (FIREBASE_CONFIG.apiKey === 'WEKA_HAPA') {
     render();
   });
   db.collection('settings').doc('biz').onSnapshot(d => { BIZ = d.exists ? d.data() : {}; renderBanner(); render(); });
+  db.collection('settings').doc('categories').onSnapshot(d => { CATS = d.exists ? (d.data().list || []) : []; render(); }, () => {});
   auth.onAuthStateChanged(async u => {
     unsub.forEach(f => f()); unsub = []; actSub = 0; dedSub = 0; presSub = 0; poSub = 0; myO = []; allO = []; firstO = true;
     if (!u) { me = null; render(); return; }
@@ -200,7 +201,7 @@ function bizFooter() {
 function doRender0() {
   if (!$('#app')) return;
   const nav = (v, t) => `<button class="${view === v ? 'on' : ''}" onclick="go('${v}')">${t}</button>`;
-  $('#hd').innerHTML = `<div class="hb"><b><img class="lg" src="icon-192.png" alt="">${esc(BIZ.name || 'LUKUBA SHOP')}</b><div class="ha">${standalone ? '' : '<button class="ic" onclick="installApp()">📲 Weka</button>'}${me ? bell() + '<button class="ic" onclick="auth.signOut()">⏻ Toka</button>' : ''}</div></div><nav class="hn">${nav('shop', '🛍 Bidhaa')}${nav('cart', '🛒 Cart (' + cartCount() + ')')}${me ? nav('orders', '📦 Oda zangu') + (isStaff() ? nav('admin', '⚙ Usimamizi') : '') : nav('auth', '👤 Ingia')}</nav>`;
+  $('#hd').innerHTML = `<div class="hb"><b><img class="lg" src="icon-192.png" alt="">${esc(BIZ.name || 'LUKUBA SHOP')}</b><div class="ha">${standalone ? '' : '<button class="ic" onclick="installApp()">📲 Weka</button>'}${me ? bell() + '<button class="ic" onclick="auth.signOut()">⏻ Toka</button>' : ''}</div></div><nav class="hn">${nav('shop', '🛍 Bidhaa')}<button onclick="openCats()">📂 Makundi</button>${nav('cart', '🛒 Cart (' + cartCount() + ')')}${me ? nav('orders', '📦 Oda zangu') + (isStaff() ? nav('admin', '⚙ Usimamizi') : '') : nav('auth', '👤 Ingia')}</nav>`;
   const a = $('#app'), keep = document.activeElement?.id;
   a.innerHTML = { shop: vShop, cart: vCart, orders: vOrders, admin: vAdmin, alerts: vAlerts, auth: vAuth }[view]();
   if (keep && $('#' + keep) && keep === 'q') { const e = $('#q'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
@@ -366,14 +367,14 @@ function aProd() {
   ${nocost ? `<p class="mu">Bidhaa ${nocost} hazina bei ya kununua, hazijahesabiwa kwenye uwekezaji. Bonyeza Hariri kuiweka.</p>` : ''}`;
   const e = editId && P[editId];
   const editBox = e ? `<div class="box edit"><h3>Hariri: ${esc(e.name)}</h3>
-  <input id="e_n" placeholder="Jina la bidhaa" value="${esc(e.name)}"><input id="e_c" placeholder="Category" value="${esc(e.category || '')}"><input id="e_d" placeholder="Maelezo" value="${esc(e.desc || '')}">
+  <input id="e_n" placeholder="Jina la bidhaa" value="${esc(e.name)}"><select id="e_c">${catOpts(e.category)}</select><input id="e_d" placeholder="Maelezo" value="${esc(e.desc || '')}">
   ${pkForm('e',e)}
   <div class="row" style="margin-bottom:8px"><button class="b d" onclick="subStock('${e.id}')">− Punguza stock</button><button class="b g" onclick="addStock('${e.id}')">+ Ongeza stock</button></div>
   ${e.img ? `<img src="${e.img}" style="width:70px;height:70px;object-fit:cover;border-radius:8px"><div class="mu">Chagua picha mpya kubadilisha</div>` : ''}
   <input id="e_i" type="file" accept="image/*">
   <label class="row"><input id="e_a" type="checkbox" style="width:auto" ${e.active ? 'checked' : ''}> Onyesha kwa wateja</label>
   <div class="row"><button class="b g" id="eb" onclick="saveEdit()">Hifadhi mabadiliko</button><button class="b s" onclick="editId=null;render()">Ghairi</button></div></div>` : '';
-  return stats + `<div class="box"><h3>Ongeza bidhaa</h3><input id="pn" placeholder="Jina la bidhaa"><input id="pc" placeholder="Category"><input id="pd" placeholder="Maelezo">
+  return stats + `<div class="box"><h3>Ongeza bidhaa</h3><input id="pn" placeholder="Jina la bidhaa"><select id="pc">${catOpts('')}</select><input id="pd" placeholder="Maelezo">
   ${pkForm('p',null)}
   <input id="pi" type="file" accept="image/*"><button class="b" id="sb" onclick="addProd()">Hifadhi bidhaa</button></div>` +
     l.map(p => { const u = UN(p), big = u[u.length - 1]; return `<div class="box pl"><div class="plt">${p.img ? `<img src="${p.img}" alt="">` : '<div class="plph">Hakuna picha</div>'}
@@ -1106,7 +1107,7 @@ async function saveEdit(){const id=editId,n=$('#e_n').value.trim(),co=Number($('
 
 /* ===== Duka la mteja: rejareja / jumla ===== */
 function vShop(){
-  const cats=[...new Set(Object.values(P).filter(p=>p.active).map(p=>p.category).filter(Boolean))];
+  const cats=catAll();
   const list=Object.values(P).filter(p=>p.active&&(!cat||p.category===cat)&&(!q||(p.name+' '+(p.category||'')).toLowerCase().includes(q.toLowerCase()))).sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
   return `<div class="row"><input id="q" placeholder="🔍 Tafuta bidhaa..." value="${esc(q)}" oninput="q=this.value;render()" style="flex:2">
   <select onchange="cat=this.value;render()" style="flex:1"><option value="">Category zote</option>${cats.map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
@@ -1309,6 +1310,28 @@ function dvDetail(d,edit){return d.customers.map((c,i)=>`<div style="padding:8px
 function dvCompCard(d){return `<div style="border:2px solid var(--n);border-radius:10px;padding:8px;margin-top:8px"><b>✅ Thibitisha malipo — ${esc(d.no)}</b><p class="mu">Kiasi kilichoandikwa ni jumla ya mteja (tunadhani amelipa yote). Badilisha kama amepunguza au hajalipa. Baada ya kukamilisha, mauzo yanaingia kwenye Oda na mwenye balance anaingia kwenye Madeni.</p>
   ${d.customers.map((c,i)=>{const t=Math.round(c.total);return `<div style="padding:6px 0;border-top:1px solid #e3e9f0"><div class="row"><b>${esc(c.name)}</b><b class="sp">${TZS(t)}</b></div><div class="row"><span class="mu">Amelipa</span><input id="dvpay_${i}" type="number" min="0" max="${t}" value="${t}" oninput="dvUpdBal(${i},${t})" style="flex:1;margin:0"><span class="mu">Balance: <b id="dvbal_${i}">${TZS(0)}</b></span></div></div>`}).join('')}
   <div class="row" style="margin-top:8px"><button class="b s" onclick="dvComp=null;render()">Ghairi</button><button class="b g sp" onclick="dvComplete('${d.id}')">✅ Kamilisha na weka kwenye mauzo</button></div></div>`}
+</script>
+<script>
+/* ===== MAKUNDI YA BIDHAA (chakula, vinywaji, dawa, n.k.) ===== */
+const catUsed=()=>[...new Set(Object.values(P).filter(p=>p.active||view==='admin').map(p=>p.category).filter(Boolean))];
+const catAll=()=>[...new Set([...(CATS||[]),...catUsed()])].sort((a,b)=>a.localeCompare(b));
+const catCount=c=>Object.values(P).filter(p=>p.active&&p.category===c).length;
+function catOpts(sel){const l=catAll();return '<option value="">-- Chagua kundi la bidhaa --</option>'+l.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}
+function openCats(){const o=document.createElement('div');o.id='catm';o.style.cssText='position:fixed;inset:0;background:#0007;z-index:99;display:flex;align-items:flex-end;justify-content:center';
+  const l=catAll();o.innerHTML=`<div style="background:#fff;width:100%;max-width:520px;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">📂 Makundi ya bidhaa</b><button class="b s sp" onclick="document.getElementById('catm').remove()">✖ Funga</button></div>
+  <button class="b ${cat?'s':''}" style="width:100%;margin:4px 0;text-align:left" onclick="pickCat('')">🛍 Bidhaa zote</button>
+  ${l.map(c=>`<button class="b ${cat===c?'':'s'}" style="width:100%;margin:4px 0;text-align:left;display:flex;justify-content:space-between" data-c="${esc(c)}" onclick="pickCat(this.dataset.c)"><span>${esc(c)}</span><span class="mu">${catCount(c)}</span></button>`).join('')||'<p class="mu">Makundi bado hayajaandikwa.</p>'}</div>`;
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+function pickCat(c){cat=c;q='';const m=document.getElementById('catm');if(m)m.remove();go('shop');render();scrollTo(0,0)}
+async function saveCats(l){try{await db.collection('settings').doc('categories').set({list:l});toast('Makundi yamehifadhiwa')}catch(e){alert('Imeshindwa: '+e.message)}}
+function addCat(){const v=$('#cat_n').value.trim();if(!v)return alert('Andika jina la kundi (mf. Chakula)');
+  if(CATS.some(c=>c.toLowerCase()===v.toLowerCase()))return alert('Kundi hili lipo tayari');saveCats([...CATS,v]);$('#cat_n').value=''}
+async function delCat(i){const c=CATS[i];if(!await ask('Kufuta kundi "'+c+'"? Bidhaa zilizo na kundi hili zitabaki na jina lake.'))return;saveCats(CATS.filter((_,k)=>k!==i))}
+function catBox(){if(!isMgr())return '';return `<div class="box"><h3>📂 Makundi ya bidhaa</h3><p class="mu">Andika makundi hapa (mf. Chakula, Vinywaji, Mafuta ya kupakaa, Dawa). Yatatokea kama orodha (drop down) wakati wa kusajili bidhaa, na kwenye kitufe cha 📂 Makundi cha wateja.</p>
+  <div class="row"><input id="cat_n" placeholder="Jina la kundi jipya" style="flex:1;margin:0"><button class="b g" onclick="addCat()">+ Ongeza</button></div>
+  ${CATS.map((c,i)=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #e3e9f0"><span>${esc(c)}</span><span class="mu sp">${catCount(c)} bidhaa</span><button class="b d" onclick="delCat(${i})">✖</button></div>`).join('')||'<p class="mu">Hakuna kundi bado.</p>'}</div>`}
+aProd=(o=>()=>catBox()+o())(aProd);
+enhance=(o=>function(){o();document.querySelectorAll('select[data-cb]').forEach(e=>delete e.dataset.cb)})(enhance);
 </script>
 </body>
 </html>
