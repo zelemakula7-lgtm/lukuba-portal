@@ -491,7 +491,7 @@ function vAdmin(){
   if(!isStaff())return '<div class="box">Huna ruhusa.</div>';
   const T=isMgr()?[['dash','📊 Dashboard'],['orders','Oda'],['pay','Malipo'],['pos','Uza'],['debt','Madeni'],['prod','Bidhaa'],['buy','Manunuzi'],['exp','Matumizi'],['sal','Mishahara'],['staff','Wafanyakazi'],['br','Matawi'],['rep','Ripoti'],['cust','Wateja'],['top','Zinazouzwa'],['biz','Biashara']]:[['pay','Malipo'],['pos','Uza'],['debt','Madeni'],['orders','Oda']];
   if(!seen){seen=1;tab=T[0][0]}if(!T.some(t=>t[0]===tab))tab=T[0][0];
-  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,debt:aDebt,prod:aProd,buy:()=>aMoney('purchases','Manunuzi'),exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz};
+  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,debt:aDebt,prod:aProd,dlcat:aDlCat,buy:()=>aMoney('purchases','Manunuzi'),exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz};
   return `<div class="row tabs" style="margin-bottom:10px">${T.map(t=>`<button class="b ${tab===t[0]?'':'s'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>`+F[tab]();
 }
 const brSel=()=>Object.keys(BR).length?`<select onchange="bsel=this.value;render()" style="max-width:260px"><option value="">Matawi yote</option>${Object.values(BR).map(x=>`<option value="${x.id}" ${x.id===bsel?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:'';
@@ -619,9 +619,9 @@ TL={dash:'📊 Dashboard',orders:'Oda',pay:'Malipo',pos:'Uza',debt:'Madeni',prod
 RT={cashier:['pay','pos','debt','orders','cust','me'],sales:['pos','orders','cust','me'],driver:['orders','me'],operator:['prod','buy','sup','orders','me']};
 function vAdmin(){
   if(!isStaff())return '<div class="box">Huna ruhusa.</div>';
-  const T=isMgr()?['dash','orders','pay','pos','debt','prod','buy','sup','exp','sal','staff','br','rep','cust','top','db','biz','me']:(RT[me.role]||['orders','me']);
+  const T=isMgr()?['dash','orders','pay','pos','debt','prod','dlcat','buy','sup','exp','sal','staff','br','rep','cust','top','db','biz','me']:(RT[me.role]||['orders','me']);
   if(!seen){seen=1;tab=T[0]}if(!T.includes(tab))tab=T[0];
-  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,debt:aDebt,prod:aProd,buy:aBuy,sup:aSup,exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz,db:aDb,mine:aMine,me:aMe};
+  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,debt:aDebt,prod:aProd,dlcat:aDlCat,buy:aBuy,sup:aSup,exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz,db:aDb,mine:aMine,me:aMe};
   return `<div class="row tabs" style="margin-bottom:10px">${T.map(t=>`<button class="b ${tab===t?'':'s'}" onclick="tab='${t}';render()">${TL[t]}</button>`).join('')}</div>`+F[tab]();
 }
 /* Wateja (wote sehemu moja) */
@@ -1204,9 +1204,9 @@ subExtra=(o=>function(){o();if(!isStaff())return;
   unsub.push(db.collection('users').where('role','in',['boss','manager','cashier','sales','driver','operator']).onSnapshot(s=>{DRV=s.docs.map(x=>({id:x.id,name:x.data().name||'',phone:x.data().phone||''})).sort((a,b)=>a.name.localeCompare(b.name));render()},()=>{}))})(subExtra);
 function vAdmin(){
   if(!isStaff())return '<div class="box">Huna ruhusa.</div>';
-  const T=isMgr()?['dash','orders','pay','pos','dlv','debt','prod','buy','sup','exp','sal','staff','br','rep','cust','top','db','biz','me']:(RT[me.role]||['orders','me']);
+  const T=isMgr()?['dash','orders','pay','pos','dlv','debt','prod','dlcat','buy','sup','exp','sal','staff','br','rep','cust','top','db','biz','me']:(RT[me.role]||['orders','me']);
   if(!seen){seen=1;tab=T[0]}if(!T.includes(tab))tab=T[0];
-  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,dlv:aDlv,debt:aDebt,prod:aProd,buy:aBuy,sup:aSup,exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz,db:aDb,mine:aMine,me:aMe};
+  const F={dash:aDash,orders:aOrders,pay:aPay,pos:aPos,dlv:aDlv,debt:aDebt,prod:aProd,dlcat:aDlCat,buy:aBuy,sup:aSup,exp:()=>aMoney('expenses','Matumizi'),sal:aSal,staff:aStaff,br:aBr,rep:aRep,cust:aCust,top:aTop,biz:aBiz,db:aDb,mine:aMine,me:aMe};
   return `<div class="row tabs" style="margin-bottom:10px">${T.map(t=>`<button class="b ${tab===t?'':'s'}" onclick="tab='${t}';render()">${TL[t]}</button>`).join('')}</div>`+F[tab]();
 }
 const dvPs=()=>Object.values(P).filter(p=>p.active!==false);
@@ -1370,7 +1370,8 @@ async function dlCatalog(){
       if(k===per-1||n===list.length-1){}});
     for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text('Ukurasa '+i+' / '+pages,W/2,H-6,{align:'center'})}
     doc.save('LUKUBA_SHOP_Bidhaa_'+dvDate()+'.pdf');toast('PDF imepakuliwa ✅')}catch(e){alert('Imeshindwa: '+e.message)}}
-aProd=(o=>()=>`<div class="box"><button class="b g" style="width:100%" onclick="dlCatalog()">⬇️ Pakua bidhaa zote (picha + bei ya kuuzia) PDF</button></div>`+o())(aProd);
+TL.dlcat='⬇️ Pakua bidhaa';
+function aDlCat(){return `<div class="box"><h3>⬇️ Pakua orodha ya bidhaa</h3><p class="mu">PDF yenye picha ya kila bidhaa, jina, kundi na bei ya kuuzia (bei ya Ctn ikiwa bold). Bidhaa zilizofichwa hazimo. Unahitaji intaneti wakati wa kupakua.</p><button class="b g" style="width:100%" onclick="dlCatalog()">⬇️ Pakua bidhaa zote (PDF)</button></div>`}
 </script>
 </body>
 </html>
