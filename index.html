@@ -1340,5 +1340,37 @@ function vCats(){const l=catAll();
   ${l.map(c=>`<button class="b ${cat===c?'':'s'}" style="width:100%;margin:4px 0;text-align:left;display:flex;justify-content:space-between" data-c="${esc(c)}" onclick="pickCat(this.dataset.c)"><span>${esc(c)}</span><span class="mu">${catCount(c)}</span></button>`).join('')||'<p class="mu">Makundi bado hayajaandikwa.</p>'}</div>`+edit}
 enhance=(o=>function(){o();document.querySelectorAll('select[data-cb]').forEach(e=>delete e.dataset.cb)})(enhance);
 </script>
+<script>
+/* ===== KATALOGI YA BIDHAA (PDF): picha + bei ya kuuzia ===== */
+const jsPdfLoad=()=>new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf.jsPDF);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>rej(new Error('Maktaba ya PDF haikupakia. Hakikisha una intaneti.'));document.head.appendChild(s)});
+const imgJpeg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas'),k=Math.min(1,360/Math.max(i.width,i.height));c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);r({d:c.toDataURL('image/jpeg',.8),w:c.width,h:c.height})}catch(e){r(null)}};i.onerror=()=>r(null);i.src=src});
+async function dlCatalog(){
+  const list=Object.values(P).filter(p=>p.active!==false).sort((a,b)=>(a.category||'zzz').localeCompare(b.category||'zzz')||a.name.localeCompare(b.name));
+  if(!list.length)return alert('Hakuna bidhaa za kupakua.');
+  toast('Inatengeneza PDF… subiri kidogo');
+  try{const J=await jsPdfLoad(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,M=10,CW=(W-2*M-6)/2,CH=44,TOP=34,GREEN=[20,83,45],nm=BIZ.name||'LUKUBA SHOP';
+    const logo=await imgJpeg('logo.png'),imgs=await Promise.all(list.map(p=>imgJpeg(p.img)));
+    const head=()=>{if(logo)doc.addImage(logo.d,'JPEG',M,6,22,22*logo.h/logo.w>22?22:22*logo.h/logo.w);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...GREEN);doc.text(nm,M+27,15);
+      doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text('Orodha ya bidhaa na bei ya kuuzia · '+dvDate()+(BIZ.phone?' · Simu: '+BIZ.phone:''),M+27,22);doc.setDrawColor(...GREEN);doc.setLineWidth(.6);doc.line(M,30,W-M,30)};
+    const per=Math.floor((H-TOP-12)/(CH+3))*2;let pages=Math.ceil(list.length/per);
+    list.forEach((p,n)=>{const k=n%per;if(k===0){if(n>0)doc.addPage();head()}
+      const col=k%2,row=Math.floor(k/2),x=M+col*(CW+6),y=TOP+row*(CH+3);
+      doc.setDrawColor(200);doc.setLineWidth(.2);doc.roundedRect(x,y,CW,CH,2,2);
+      const im=imgs[n],B=38,bx=x+3,by=y+3;
+      if(im){const s=Math.min(B/im.w,B/im.h),w=im.w*s,h=im.h*s;doc.addImage(im.d,'JPEG',bx+(B-w)/2,by+(B-h)/2,w,h)}else{doc.setFillColor(238,242,240);doc.rect(bx,by,B,B,'F');doc.setFontSize(8);doc.setTextColor(150);doc.text('Hakuna picha',bx+B/2,by+B/2,{align:'center'})}
+      const tx=x+B+7,tw=CW-B-10;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(20);
+      const nl=doc.splitTextToSize(p.name,tw).slice(0,2);doc.text(nl,tx,y+8);let yy=y+8+nl.length*5;
+      if(p.category){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(String(p.category),tx,yy-1);yy+=3}
+      const u=UN(p),fmt=v=>'TSh '+Math.round(v).toLocaleString('en-US');
+      if(u.length>1){const top=u[u.length-1];doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...GREEN);doc.text(top.n+' '+fmt(p.price*top.q),tx,yy+3);
+        doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(60);
+        doc.splitTextToSize([...u].slice(0,-1).reverse().map(x=>x.n+' '+fmt(p.price*x.q)).join('  |  '),tw).slice(0,2).forEach((t,i)=>doc.text(t,tx,yy+9+i*4.5))}
+      else{doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...GREEN);doc.text(fmt(p.price),tx,yy+4)}
+      if(p.stock<1){doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(185,28,28);doc.text('IMEISHA',x+CW-3,y+CH-3,{align:'right'})}
+      if(k===per-1||n===list.length-1){}});
+    for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text('Ukurasa '+i+' / '+pages,W/2,H-6,{align:'center'})}
+    doc.save('LUKUBA_SHOP_Bidhaa_'+dvDate()+'.pdf');toast('PDF imepakuliwa ✅')}catch(e){alert('Imeshindwa: '+e.message)}}
+aProd=(o=>()=>`<div class="box"><button class="b g" style="width:100%" onclick="dlCatalog()">⬇️ Pakua bidhaa zote (picha + bei ya kuuzia) PDF</button></div>`+o())(aProd);
+</script>
 </body>
 </html>
